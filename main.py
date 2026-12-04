@@ -22,6 +22,12 @@ def get_driver():
     return driver
 
 
+def clean_price(element1, element2):
+    clean_price1 = (element1.replace(",", "").strip())
+    clean_superscript_price = (element2.strip())
+    full_float_price = float(clean_price1 + "." + clean_superscript_price)
+    print(full_float_price)
+
 
 
 def main():
@@ -30,6 +36,7 @@ def main():
     element_currency = driver.find_element(by="xpath", value="/html/body/div[1]/div[1]/div[2]/div[6]/div[4]/div[4]/div/div/div[6]/div/div[1]/span[2]/span[2]/span[1]")
     element1 = driver.find_element(by="xpath", value="/html/body/div[1]/div[1]/div[2]/div[6]/div[4]/div[4]/div/div/div[6]/div/div[1]/span[2]/span[2]/span[2]")
     element2 = driver.find_element(by="xpath", value="/html/body/div[1]/div[1]/div[2]/div[6]/div[4]/div[4]/div/div/div[6]/div/div[1]/span[2]/span[2]/span[3]")
+    clean_price(element1.text, element2.text)
     print(element_currency.text, element1.text, element2.text)
 
 
