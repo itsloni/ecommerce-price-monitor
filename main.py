@@ -33,7 +33,7 @@ def send_email(element_currency, receivers_email, full_float_price, current_pric
     content = f"""Hello How are you? The price changed from {element_currency}{current_price} to {element_currency}{full_float_price}
     Hope you good? 
     """
-    yag = yagmail.SMTP(sender=sender, password=password)
+    yag = yagmail.SMTP(user=sender, password=password)
     email = yag.send(to=receivers_email, subject=subject, contents=content)
     return email
 
@@ -64,10 +64,12 @@ def reading_current_price(written_price):
 
 
 def main():
-    receivers_email = input("Pls drop the email of receivers or their phone number: ")
+    receivers_email = input("Pls drop the email of receivers or their phone number: ").strip()
+    print(receivers_email)
     driver = get_driver()
-    time.sleep(2)
+
     while True:
+        time.sleep(2)
         if not OUTPUT_PATH.is_file():
         # OUTPUT_PATH.touch(exist_ok=True)
             element_currency = driver.find_element(by="xpath", value="/html/body/div[1]/div[1]/div[2]/div[6]/div[4]/div[4]/div/div/div[6]/div/div[1]/span[2]/span[2]/span[1]")
@@ -84,19 +86,21 @@ def main():
             element2 = driver.find_element(by="xpath", value="/html/body/div[1]/div[1]/div[2]/div[6]/div[4]/div[4]/div/div/div[6]/div/div[1]/span[2]/span[2]/span[3]")
             full_float_price = clean_price(element1.text, element2.text)
             print(element_currency.text, element1.text, element2.text)
-            current_price = writing_current_price(written_price)
+            current_price = reading_current_price(OUTPUT_PATH)
             if current_price != str(full_float_price):
                 updated_current_price = writing_current_price(full_float_price)
                 reading_current_price(updated_current_price)
-                send_email(element_currency, receivers_email, full_float_price, current_price)
+                send_email(element_currency.text, receivers_email, full_float_price, current_price)
                 #send email or sms
-                print("I am sending email now!!!")
+                print("I am sending email now!!")
                 time.sleep(2)
 
             else:
+                send_email(element_currency.text, receivers_email, full_float_price, current_price)
                 #log its same price
                 print("Price has not changed at all!!")
-                time.sleep(2)
+            time.sleep(60)
+            driver.refresh()
 
 
 
