@@ -26,6 +26,25 @@ def get_driver():
 
     return driver
 
+def send_email(element_currency, receivers_email, full_float_price, current_price):
+    sender = os.getenv("gmail_email")
+    password = os.getenv("gmail_password")
+    subject = "The price on amazon for your product has chnaged!"
+    content = f"""Hello How are you? The price changed from {element_currency}{current_price} to {element_currency}{full_float_price}
+    Hope you good? 
+    """
+    yag = yagmail.SMTP(sender=sender, password=password)
+    email = yag.send(to=receivers_email, subject=subject, contents=content)
+    return email
+
+
+
+
+# def send_sms():
+#
+#
+
+
 
 def clean_price(element1, element2):
     clean_price1 = (element1.replace(",", "").strip())
@@ -45,6 +64,7 @@ def reading_current_price(written_price):
 
 
 def main():
+    receivers_email = input("Pls drop the email of receivers or their phone number: ")
     driver = get_driver()
     time.sleep(2)
     while True:
@@ -64,9 +84,11 @@ def main():
             element2 = driver.find_element(by="xpath", value="/html/body/div[1]/div[1]/div[2]/div[6]/div[4]/div[4]/div/div/div[6]/div/div[1]/span[2]/span[2]/span[3]")
             full_float_price = clean_price(element1.text, element2.text)
             print(element_currency.text, element1.text, element2.text)
-            if reading_current_price(written_price) != str(full_float_price):
+            current_price = writing_current_price(written_price)
+            if current_price != str(full_float_price):
                 updated_current_price = writing_current_price(full_float_price)
                 reading_current_price(updated_current_price)
+                send_email(element_currency, receivers_email, full_float_price, current_price)
                 #send email or sms
                 print("I am sending email now!!!")
                 time.sleep(2)
