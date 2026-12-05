@@ -13,6 +13,11 @@ load_dotenv()
 BASE_DIR = Path(__file__).resolve().parent
 OUTPUT_PATH = BASE_DIR / "current_price.txt"
 
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+)
+
 
 def get_driver():
     options = webdriver.ChromeOptions()
@@ -23,8 +28,6 @@ def get_driver():
     options.add_argument("user-agent=Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36")
     options.add_experimental_option("excludeSwitches", ["enable-automation"])
     options.add_argument("disable-blink-features=AutomationControlled")
-
-
 
     driver = webdriver.Chrome(options=options)
     driver.get("https://www.amazon.com/PF-WaterWorks-PF0989-Disposal-Installation/dp/B078H38Q1M/")
@@ -43,8 +46,6 @@ def send_email(element_currency, receivers_email, full_float_price, current_pric
     return email
 
 
-
-
 def send_sms(receivers_phone_num):
     api_token = os.getenv("Twilio_Auth_Token")
     auth_sid = os.getenv("Twilio_Account_SID")
@@ -57,9 +58,6 @@ def send_sms(receivers_phone_num):
     )
 
     print(message.body)
-
-
-
 
 
 def clean_price(element1, element2):
@@ -156,8 +154,6 @@ def main():
 
             time.sleep(60)
             driver.refresh()
-
-
 
 
 
