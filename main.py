@@ -37,9 +37,9 @@ def get_driver():
 def send_email(element_currency, receivers_email, full_float_price, current_price):
     sender = os.getenv("gmail_email")
     password = os.getenv("gmail_password")
-    subject = "The price on amazon for your product has chnaged!"
-    content = f"""Hello How are you? The price changed from {element_currency}{current_price} to {element_currency}{full_float_price}
-    Hope you good? 
+    subject = "The price on amazon for your product has changed!"
+    content = f"""Hello How are you? The price changed from {element_currency}{current_price} to {element_currency}{full_float_price}.
+    Take care! 
     """
     yag = yagmail.SMTP(user=sender, password=password)
     email = yag.send(to=receivers_email, subject=subject, contents=content)
