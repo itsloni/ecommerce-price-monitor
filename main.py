@@ -141,18 +141,7 @@ def main():
                         logging.info(f"Update notifications have been sent to phone number:({receivers_phone_num}).")
 
             else:
-                if receivers_email and receivers_phone_num:
-                    send_email(element_currency.text, receivers_email, full_float_price, current_price)
-                    send_sms(receivers_phone_num)
-                    logging.info("current price is still the same")
-
-                elif receivers_email or receivers_phone_num:
-                    if receivers_email:
-                        send_email(element_currency.text, receivers_email, full_float_price, current_price)
-                        logging.info(f"current price is still the same receivers email:({receivers_email}) and phone number:({receivers_phone_num}) ")
-                    elif receivers_phone_num:
-                        send_sms(receivers_phone_num)
-                        logging.info("current price is still the same")
+                logging.info("current price is still the same")
 
             time.sleep(60)
             driver.refresh()
