@@ -1,5 +1,6 @@
 import os
 import time
+import re
 import logging
 import yagmail
 from pathlib import Path
@@ -40,9 +41,20 @@ def send_email(element_currency, receivers_email, full_float_price, current_pric
 
 
 
-# def send_sms():
-#
-#
+def send_sms(receivers_phone_num):
+    api_token = os.getenv("Twilio_Auth_Token")
+    auth_sid = os.getenv("Twilio_Account_SID")
+
+    client = Client(auth_sid, api_token)
+    message = client.messages.create(
+        to= receivers_phone_num,
+        from_= os.getenv("Twilio_From_phone_num"),
+        body="sms_internal_alerts"
+    )
+
+    print(message.body)
+
+
 
 
 
@@ -61,11 +73,33 @@ def reading_current_price(written_price):
     with open(written_price, "r") as file:
        return file.read()
 
+def regexing_input(receivers_input):
+    pattern = re.compile(r"(?:[^ ]+@[^ ]+\.[a-z]+|(?:\+)?[0-9-]{7,15})")
+    matches = pattern.findall(receivers_input)
+    return matches
+
+# def cli_input(matches):
+#     for match in matches:
+#         if "@" in match:
 
 
 def main():
-    receivers_email = input("Pls drop the email of receivers or their phone number: ").strip()
-    print(receivers_email)
+    receivers_input = input("""Pls drop the email of receivers or their phone number(NOTE:start with a '+') or both in 
+    the order of email followed by phone number: """).strip()
+    # print(receivers_input)
+    matches = regexing_input(receivers_input)
+    if len(matches) == 2:
+        receivers_email = matches[0]
+        receivers_phone_num = matches[1]
+    elif len(matches) == 1:
+        if "@" in matches:
+            receivers_email = matches[0]
+        else:
+            receivers_phone_num = matches[0]
+    elif len(matches) > 2 or len(matches) < 1:
+        return f"Error, Please put at least a phone number or an email"
+
+    # print(receivers_input)
     driver = get_driver()
 
     while True:
@@ -90,13 +124,22 @@ def main():
             if current_price != str(full_float_price):
                 updated_current_price = writing_current_price(full_float_price)
                 reading_current_price(updated_current_price)
-                send_email(element_currency.text, receivers_email, full_float_price, current_price)
-                #send email or sms
-                print("I am sending email now!!")
-                time.sleep(2)
-
+                if receivers_email and receivers_phone_num:
+                    send_email(element_currency.text, receivers_email, full_float_price, current_price)
+                    send_sms(receivers_phone_num)
+                    #send email or sms
+                    print("I am sending email now!!")
+                    time.sleep(2)
+                elif receivers_email or receivers_phone_num:
+                    if receivers_email:
+                        send_email(element_currency.text, receivers_email, full_float_price, current_price)
+                    elif receivers_phone_num:
+                        send_sms(receivers_phone_num)
+                        print("I am sending SMS now!!")
+                    time.sleep(60)
             else:
                 send_email(element_currency.text, receivers_email, full_float_price, current_price)
+                send_sms(receivers_phone_num)
                 #log its same price
                 print("Price has not changed at all!!")
             time.sleep(60)
