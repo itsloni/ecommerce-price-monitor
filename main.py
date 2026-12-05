@@ -82,23 +82,27 @@ def regexing_input(receivers_input):
     return matches
 
 def main():
+    logging.info("Establishing price monitoring......")
     receivers_email = None
     receivers_phone_num = None
     receivers_input = input("""Pls drop the email of receivers or their phone number(NOTE:start with a '+') or both in 
     the order of email followed by phone number: """).strip()
-    print(receivers_input)
+
     matches = regexing_input(receivers_input)
     if len(matches) == 2:
         receivers_email = matches[0]
         receivers_phone_num = matches[1]
+        logging.info(
+            "Receivers email and phone number has been logged and will each recieve notification when price changes.")
     elif len(matches) == 1:
         if "@" in matches[0]:
             receivers_email = matches[0]
+            logging.info("recievers email has been logged in as the only means of notification.")
         else:
             receivers_phone_num = matches[0]
+            logging.info("Receivers phone number has been logged in as the only means of notification.")
     elif len(matches) > 2 or len(matches) < 1:
         return f"Error, Please put at least a phone number or an email"
-
 
     driver = get_driver()
 
@@ -109,7 +113,7 @@ def main():
             element1 = driver.find_element(by="xpath", value="//div[@id='corePriceDisplay_desktop_feature_div']//span[@class='a-price-whole']")
             element2 = driver.find_element(by="xpath", value="//div[@id='corePriceDisplay_desktop_feature_div']//span[@class='a-price-fraction']")
         except NoSuchElementException:
-            print("error")
+            logging.warning("Encountered an error but will retry")
             time.sleep(10)
             driver.refresh()
             continue
@@ -118,7 +122,6 @@ def main():
             full_float_price = clean_price(element1.text, element2.text)
             written_price = writing_current_price(full_float_price)
             reading_current_price(written_price)
-            print(element_currency.text, element1.text, element2.text)
             time.sleep(2)
         else:
             full_float_price = clean_price(element1.text, element2.text)
@@ -130,27 +133,29 @@ def main():
                 if receivers_email and receivers_phone_num:
                     send_email(element_currency.text, receivers_email, full_float_price, current_price)
                     send_sms(receivers_phone_num)
-                    print("I am sending email now!!")
+                    logging.info("Update notifications have been sent to receivers email and phone number respectively.")
 
                 elif receivers_email or receivers_phone_num:
                     if receivers_email:
                         send_email(element_currency.text, receivers_email, full_float_price, current_price)
+                        logging.info("Update notification have been sent to receivers email.")
                     elif receivers_phone_num:
                         send_sms(receivers_phone_num)
-                        print("I am sending SMS now!!")
+                        logging.info("Update notifications have been sent to receivers phone number.")
 
             else:
                 if receivers_email and receivers_phone_num:
                     send_email(element_currency.text, receivers_email, full_float_price, current_price)
                     send_sms(receivers_phone_num)
-                    print("Price has not changed at all!!")
+                    logging.info("current price is still the same")
 
                 elif receivers_email or receivers_phone_num:
                     if receivers_email:
                         send_email(element_currency.text, receivers_email, full_float_price, current_price)
+                        logging.info("current price is still the same")
                     elif receivers_phone_num:
                         send_sms(receivers_phone_num)
-                        print("Price has not changed at all!!")
+                        logging.info("current price is still the same")
 
             time.sleep(60)
             driver.refresh()
