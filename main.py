@@ -141,7 +141,7 @@ def main():
                         logging.info(f"Update notifications have been sent to phone number:({receivers_phone_num}).")
 
             else:
-                logging.info("current price is still the same")
+                logging.info(f"Price has not changed ({element_currency.text}{full_float_price}).")
 
             time.sleep(60)
             driver.refresh()
