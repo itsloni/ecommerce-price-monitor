@@ -7,6 +7,7 @@ from pathlib import Path
 from twilio.rest import Client
 from dotenv import load_dotenv
 from selenium import webdriver
+from selenium.common.exceptions import NoSuchElementException
 load_dotenv()
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -19,8 +20,11 @@ def get_driver():
     options.add_argument("start-maximized")
     options.add_argument("disable-dev-shm-usage")
     options.add_argument("no-sandbox")
+    options.add_argument("user-agent=Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36")
     options.add_experimental_option("excludeSwitches", ["enable-automation"])
     options.add_argument("disable-blink-features=AutomationControlled")
+
+
 
     driver = webdriver.Chrome(options=options)
     driver.get("https://www.amazon.com/PF-WaterWorks-PF0989-Disposal-Installation/dp/B078H38Q1M/")
@@ -76,48 +80,49 @@ def reading_current_price(written_price):
 def regexing_input(receivers_input):
     pattern = re.compile(r"(?:[^ ]+@[^ ]+\.[a-z]+|(?:\+)?[0-9-]{7,15})")
     matches = pattern.findall(receivers_input)
+    print(matches)
     return matches
 
-# def cli_input(matches):
-#     for match in matches:
-#         if "@" in match:
-
-
 def main():
+    receivers_email = None
+    receivers_phone_num = None
     receivers_input = input("""Pls drop the email of receivers or their phone number(NOTE:start with a '+') or both in 
     the order of email followed by phone number: """).strip()
-    # print(receivers_input)
+    print(receivers_input)
     matches = regexing_input(receivers_input)
     if len(matches) == 2:
         receivers_email = matches[0]
         receivers_phone_num = matches[1]
     elif len(matches) == 1:
-        if "@" in matches:
+        if "@" in matches[0]:
             receivers_email = matches[0]
         else:
             receivers_phone_num = matches[0]
     elif len(matches) > 2 or len(matches) < 1:
         return f"Error, Please put at least a phone number or an email"
 
-    # print(receivers_input)
+
     driver = get_driver()
 
     while True:
         time.sleep(2)
+        try:
+            element_currency = driver.find_element(by="xpath", value="//div[@id='corePriceDisplay_desktop_feature_div']//span[@class='a-price-symbol']")
+            element1 = driver.find_element(by="xpath", value="//div[@id='corePriceDisplay_desktop_feature_div']//span[@class='a-price-whole']")
+            element2 = driver.find_element(by="xpath", value="//div[@id='corePriceDisplay_desktop_feature_div']//span[@class='a-price-fraction']")
+        except NoSuchElementException:
+            print("error")
+            time.sleep(10)
+            driver.refresh()
+            continue
+
         if not OUTPUT_PATH.is_file():
-        # OUTPUT_PATH.touch(exist_ok=True)
-            element_currency = driver.find_element(by="xpath", value="/html/body/div[1]/div[1]/div[2]/div[6]/div[4]/div[4]/div/div/div[6]/div/div[1]/span[2]/span[2]/span[1]")
-            element1 = driver.find_element(by="xpath", value="/html/body/div[1]/div[1]/div[2]/div[6]/div[4]/div[4]/div/div/div[6]/div/div[1]/span[2]/span[2]/span[2]")
-            element2 = driver.find_element(by="xpath", value="/html/body/div[1]/div[1]/div[2]/div[6]/div[4]/div[4]/div/div/div[6]/div/div[1]/span[2]/span[2]/span[3]")
             full_float_price = clean_price(element1.text, element2.text)
             written_price = writing_current_price(full_float_price)
             reading_current_price(written_price)
             print(element_currency.text, element1.text, element2.text)
             time.sleep(2)
         else:
-            element_currency = driver.find_element(by="xpath", value="/html/body/div[1]/div[1]/div[2]/div[6]/div[4]/div[4]/div/div/div[6]/div/div[1]/span[2]/span[2]/span[1]")
-            element1 = driver.find_element(by="xpath", value="/html/body/div[1]/div[1]/div[2]/div[6]/div[4]/div[4]/div/div/div[6]/div/div[1]/span[2]/span[2]/span[2]")
-            element2 = driver.find_element(by="xpath", value="/html/body/div[1]/div[1]/div[2]/div[6]/div[4]/div[4]/div/div/div[6]/div/div[1]/span[2]/span[2]/span[3]")
             full_float_price = clean_price(element1.text, element2.text)
             print(element_currency.text, element1.text, element2.text)
             current_price = reading_current_price(OUTPUT_PATH)
@@ -127,21 +132,28 @@ def main():
                 if receivers_email and receivers_phone_num:
                     send_email(element_currency.text, receivers_email, full_float_price, current_price)
                     send_sms(receivers_phone_num)
-                    #send email or sms
                     print("I am sending email now!!")
-                    time.sleep(2)
+
                 elif receivers_email or receivers_phone_num:
                     if receivers_email:
                         send_email(element_currency.text, receivers_email, full_float_price, current_price)
                     elif receivers_phone_num:
                         send_sms(receivers_phone_num)
                         print("I am sending SMS now!!")
-                    time.sleep(60)
+
             else:
-                send_email(element_currency.text, receivers_email, full_float_price, current_price)
-                send_sms(receivers_phone_num)
-                #log its same price
-                print("Price has not changed at all!!")
+                if receivers_email and receivers_phone_num:
+                    send_email(element_currency.text, receivers_email, full_float_price, current_price)
+                    send_sms(receivers_phone_num)
+                    print("Price has not changed at all!!")
+
+                elif receivers_email or receivers_phone_num:
+                    if receivers_email:
+                        send_email(element_currency.text, receivers_email, full_float_price, current_price)
+                    elif receivers_phone_num:
+                        send_sms(receivers_phone_num)
+                        print("Price has not changed at all!!")
+
             time.sleep(60)
             driver.refresh()
 
