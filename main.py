@@ -56,9 +56,7 @@ def send_sms(receivers_phone_num):
         from_= os.getenv("Twilio_From_phone_num"),
         body="sms_internal_alerts"
     )
-
-    print(message.body)
-
+    return message
 
 def clean_price(element1, element2):
     clean_price1 = (element1.replace(",", "").strip())
@@ -78,13 +76,13 @@ def reading_current_price(written_price):
 def regexing_input(receivers_input):
     pattern = re.compile(r"(?:[^ ]+@[^ ]+\.[a-z]+|(?:\+)?[0-9-]{7,15})")
     matches = pattern.findall(receivers_input)
-    print(matches)
     return matches
 
 def main():
     logging.info("Establishing price monitoring......")
     receivers_email = None
     receivers_phone_num = None
+    time.sleep(2)
     receivers_input = input("""Pls drop the email of receivers or their phone number(NOTE:start with a '+') or both in 
     the order of email followed by phone number: """).strip()
 
@@ -93,16 +91,16 @@ def main():
         receivers_email = matches[0]
         receivers_phone_num = matches[1]
         logging.info(
-            "Receivers email and phone number has been logged and will each recieve notification when price changes.")
+            f"Receivers email:({receivers_email}) and phone number:({receivers_phone_num}) has been logged and will each receive notification when price changes.")
     elif len(matches) == 1:
         if "@" in matches[0]:
             receivers_email = matches[0]
-            logging.info("recievers email has been logged in as the only means of notification.")
+            logging.info(f"receivers email:({receivers_email}) has been logged in as the only means of notification.")
         else:
             receivers_phone_num = matches[0]
-            logging.info("Receivers phone number has been logged in as the only means of notification.")
+            logging.info(f"Receivers phone number:({receivers_phone_num}) has been logged in as the only means of notification.")
     elif len(matches) > 2 or len(matches) < 1:
-        return f"Error, Please put at least a phone number or an email"
+        return f"Error, Please put at least a phone number or an email e.g abcd@gmail.com or +2349389878234"
 
     driver = get_driver()
 
@@ -125,7 +123,6 @@ def main():
             time.sleep(2)
         else:
             full_float_price = clean_price(element1.text, element2.text)
-            print(element_currency.text, element1.text, element2.text)
             current_price = reading_current_price(OUTPUT_PATH)
             if current_price != str(full_float_price):
                 updated_current_price = writing_current_price(full_float_price)
@@ -133,15 +130,15 @@ def main():
                 if receivers_email and receivers_phone_num:
                     send_email(element_currency.text, receivers_email, full_float_price, current_price)
                     send_sms(receivers_phone_num)
-                    logging.info("Update notifications have been sent to receivers email and phone number respectively.")
+                    logging.info(f"Update notifications have been sent to receivers email:({receivers_email}) and phone number:({receivers_phone_num}) respectively.")
 
                 elif receivers_email or receivers_phone_num:
                     if receivers_email:
                         send_email(element_currency.text, receivers_email, full_float_price, current_price)
-                        logging.info("Update notification have been sent to receivers email.")
+                        logging.info(f"Update notification have been sent to receivers email:({receivers_email}).")
                     elif receivers_phone_num:
                         send_sms(receivers_phone_num)
-                        logging.info("Update notifications have been sent to receivers phone number.")
+                        logging.info(f"Update notifications have been sent to phone number:({receivers_phone_num}).")
 
             else:
                 if receivers_email and receivers_phone_num:
@@ -152,7 +149,7 @@ def main():
                 elif receivers_email or receivers_phone_num:
                     if receivers_email:
                         send_email(element_currency.text, receivers_email, full_float_price, current_price)
-                        logging.info("current price is still the same")
+                        logging.info(f"current price is still the same receivers email:({receivers_email}) and phone number:({receivers_phone_num}) ")
                     elif receivers_phone_num:
                         send_sms(receivers_phone_num)
                         logging.info("current price is still the same")
